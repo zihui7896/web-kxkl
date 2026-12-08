@@ -1,0 +1,9 @@
+MediaPipe Tasks Vision 0.10.22-rc.20250304
+Source: https://www.npmjs.com/package/@mediapipe/tasks-vision
+License: Apache-2.0 (LICENSE.txt)
+Copied from the installed package, including matching SIMD and non-SIMD runtimes.
+Hand landmarker model (float16, version 1):
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+MediaPipe project: https://github.com/google-ai-edge/mediapipe
+Resources are loaded only when the user explicitly enables hand control.
+vision_bundle.mjs is served as vision_bundle.js for static servers with limited MIME mappings.
