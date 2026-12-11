@@ -62,7 +62,7 @@ export function createChristmasWorld(canvas,{onPhoto,onStatus}) {
   const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dustPositions,3));
   const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xc8ddf4,size:.045,transparent:true,opacity:.65,depthWrite:false}));scene.add(dust);
   const cards=[],raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2();
-  const captions=['愿你的冬天有暖意','愿每个心愿都有回音','把星光悄悄送给你','圣诞快乐，亲爱的你','收藏这一刻的温柔','愿你每天都有小惊喜','想和你一起看雪','让美好慢慢发生'];
+  const captions=['愿你的冬天有暖意','愿每个心愿都有回音','把星光悄悄送给你','圣诞快乐','收藏这一刻的温柔','愿你每天都有小惊喜','想和你一起看雪','让美好慢慢发生'];
   function artwork(index){
     const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
     const palette=[['#142843','#8199b6'],['#638992','#d3e5e5'],['#76556d','#f1c4ac'],['#24473d','#9dbfac']][index%4];
