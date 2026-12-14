@@ -10,8 +10,8 @@ export function initChristmas(){
   const say=text=>status.textContent=text;
   async function ensure(){
     if(world)return world;
-    pending ||= import('../effects/christmas-world.js?v=3d-1').then(({createChristmasWorld})=>{
-      world=createChristmasWorld(canvas,{onPhoto:showPhoto,onStatus:say});world.setPaused(paused);world.setShape(shape);world.setNight(night);world.setVisible(visible&&!document.hidden);say('拖动旋转，点击相框查看；也可以添加自己的照片。');return world;
+    pending ||= import('../effects/christmas-world.js?v=stardust-1').then(({createChristmasWorld})=>{
+      world=createChristmasWorld(canvas,{onPhoto:showPhoto,onStatus:say});world.setPaused(paused);world.setShape(shape);world.setNight(night);world.setVisible(visible&&!document.hidden);say('轻触树梢，让星光漾开。');return world;
     }).catch(error=>{pending=null;say('3D 场景未能启动，请确认浏览器支持 WebGL。你仍可以打开圣诞来信。');console.error(error);return null;});
     return pending;
   }
@@ -34,10 +34,10 @@ export function initChristmas(){
     sequenceTimers.push(setTimeout(()=>{setShape('heart');root.querySelector('[data-christmas-reveal]').textContent='所有星光，都在说：圣诞快乐。';},2400));
     sequenceTimers.push(setTimeout(showLetter,5400));
   });
-  root.querySelectorAll('[data-christmas-shape]').forEach(b=>b.addEventListener('click',()=>{cancelSequence();setShape(b.dataset.christmasShape);say(shape==='tree'?'握拳收藏回忆，张掌让它散开。':shape==='galaxy'?'回忆已经散开。点击任意相框，看看里面的祝福。':'这一颗心，装满想送给你的祝福。');}));
+  root.querySelectorAll('[data-christmas-shape]').forEach(b=>b.addEventListener('click',()=>{cancelSequence();setShape(b.dataset.christmasShape);say(shape==='tree'?'轻触树梢，让星光漾开。':shape==='galaxy'?'回忆已经散开。点击任意相框，看看里面的祝福。':'这一颗心，装满想送给你的祝福。');}));
   root.querySelector('[data-christmas-night]').addEventListener('click',e=>{night=!night;root.classList.toggle('is-light',!night);e.currentTarget.setAttribute('aria-pressed',String(night));e.currentTarget.textContent=night?'☀ 冰蓝晴夜':'☾ 深蓝星空';world?.setNight(night);});
   root.querySelector('[data-christmas-view-photo]').addEventListener('click',()=>{if(world)showPhoto(world.nearestPhoto());});
-  root.querySelector('[data-christmas-reset]').addEventListener('click',()=>{cancelSequence();world?.reset();setShape('tree');});
+  root.querySelector('[data-christmas-reset]').addEventListener('click',()=>{cancelSequence();world?.reset();setShape('tree');say('轻触树梢，让星光漾开。');});
   pause.addEventListener('click',()=>{paused=!paused;if(paused){cancelSequence();stopCamera();}sync();});
   letter.addEventListener('close',()=>{opener.focus({preventScroll:true});sync();});
   photo.addEventListener('close',()=>{photoReturn.focus({preventScroll:true});sync();});

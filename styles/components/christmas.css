@@ -5,4 +5,55 @@
 .christmas-scene.is-light{--text:#254e70;--muted:#527796;--line:#5684a64a;--button:#ffffff70;background:#e1f0fc;border-color:#bbd4e8}.is-light .christmas-heading p,.is-light .christmas-side p{color:#4f7393}.is-light .christmas-heading>span,.is-light .christmas-edition{color:#9a7c4b}.is-light .christmas-shapes [aria-pressed=true]{background:#78abce55}
 @media(max-width:1100px) and (min-width:761px){.christmas-tools{top:158px;right:28px}.christmas-side{left:30px}.christmas-heading{left:30px}.christmas-side p{font-size:14px}}
 @media(max-width:760px){.christmas-scene{height:1000px;min-height:0;border-radius:18px}.christmas-heading{top:32px;left:26px}.christmas-heading h1{font-size:29px}.christmas-heading p{font-size:18px}.christmas-tools{top:155px;left:24px;right:24px;justify-content:center;gap:6px}.christmas-tools button,.christmas-upload{font-size:10px;padding:10px}.christmas-side{top:auto;bottom:185px;left:26px;right:26px;gap:9px;align-items:center}.christmas-side p,.christmas-edition,.christmas-side small{display:none}.christmas-side [data-christmas-photo-count]{font-size:9px}.christmas-bottom{bottom:30px;left:24px;right:24px}.christmas-controls{gap:6px}.christmas-controls button{font-size:10px;padding:9px 10px}.christmas-bottom p{font-size:10px;line-height:1.7}.christmas-reveal{left:5%;right:5%;top:43%}.christmas-reveal span{font-size:17px;padding:16px}.christmas-camera-preview{left:auto;right:25px;bottom:285px;width:120px}}
+.christmas-scene:not(.is-light) {
+  background:
+    radial-gradient(ellipse 39% 12% at 65% 81%, #1238686e, transparent),
+    radial-gradient(ellipse 47% 74% at 68% 42%, #0d3051 0%, #091c35 40%, transparent 87%),
+    radial-gradient(ellipse 70% 70% at 30% 73%, #101733, transparent),
+    #030915;
+}
+.christmas-heading { top: 25%; left: 6%; }
+.christmas-heading > span { color: #e8ca8c; font: 12px Georgia, serif; letter-spacing: .3em; }
+.christmas-heading h1 { font: 400 clamp(30px, 3vw, 50px)/1.5 'Songti SC', SimSun, serif; letter-spacing: .09em; }
+.christmas-heading p { color: #f5d698; font: italic clamp(24px, 2.35vw, 34px) Georgia, serif; }
+.christmas-side { left: 6%; top: 48%; gap: 13px; }
+.christmas-side p { font-size: 16px; letter-spacing: .14em; }
+.christmas-side [data-christmas-letter] { font-size: 14px; padding: 13px 23px; margin-top: 9px; }
+.christmas-side small { font-size: 11px; max-width: 220px; }
+.christmas-scene button, .christmas-upload { font-size: 12px; }
+.christmas-bottom p { color: var(--text); margin-bottom: 10px; font-size: 12px; }
+.christmas-bottom > small { font-size: 11px; }
+.christmas-bottom { bottom: 26px; }
+.christmas-camera-preview { left: auto; right: 32px; bottom: 150px; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .christmas-heading { top: 24%; left: 5%; }
+  .christmas-heading h1 { font-size: 27px; }
+  .christmas-side { top: 47%; left: 5%; }
+  .christmas-side p { font-size: 14px; }
+  .christmas-tools { top: 30px; }
+}
+@media (max-width: 760px) {
+  .christmas-canvas { touch-action: pan-y; }
+  .christmas-scene { height: max(790px, calc(100svh - 90px)); }
+  .christmas-scene:not(.is-light) { background: radial-gradient(ellipse 65% 50% at 50% 47%, #0e2c4b, #071529 70%, #030915); }
+  .christmas-heading { top: 27px; left: 0; right: 0; text-align: center; }
+  .christmas-heading > span { display: none; }
+  .christmas-heading h1 { margin: 0; font-size: 26px; }
+  .christmas-heading p { font-size: 20px; }
+  .christmas-tools { top: 105px; left: 12px; right: 12px; }
+  .christmas-scene button, .christmas-upload { padding: 9px; font-size: 11px; white-space: nowrap; }
+  .christmas-side { top: auto; bottom: 155px; left: 15px; right: 15px; gap: 6px; flex-direction: row; justify-content: center; }
+  .christmas-side [data-christmas-letter] { font-size: 12px; padding: 10px 19px; margin: 0; }
+  .christmas-side [data-christmas-photo-count], .christmas-bottom > small { display: none; }
+  .christmas-controls { max-width: 310px; margin: auto; }
+  .christmas-shapes { width: 100%; justify-content: center; }
+  .christmas-bottom { bottom: 23px; left: 15px; right: 15px; }
+  .christmas-bottom p { font-size: 11px; margin: 0 0 7px; }
+  .christmas-camera-preview { width: 104px; right: 22px; bottom: 245px; }
+}
+@media (min-width: 761px) and (max-height: 855px) {
+  .christmas-scene { min-height: 695px; height: calc(100svh - 52px); }
+  .christmas-bottom { bottom: 19px; }
+  .christmas-bottom > small { display: none; }
+}
 @media(prefers-reduced-motion:reduce){.christmas-scene *{transition:none!important}}

@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="styles/components/agreement-game.css?v=arcade-2">
   <link rel="stylesheet" href="styles/components/agreement-arcade.css?v=time-option-4">
   <link rel="stylesheet" href="styles/components/dodge-arena.css?v=1">
-  <link rel="stylesheet" href="styles/components/christmas.css">
+  <link rel="stylesheet" href="styles/components/christmas.css?v=stardust-1">
 </head>
 <body>
   <div class="app-shell" id="app-shell">
@@ -51,13 +51,13 @@
       <button class="sidebar-reveal" id="sidebar-reveal" type="button" aria-label="显示侧边栏" hidden><span aria-hidden="true">☰</span><span>菜单</span></button>
       <section class="view christmas-view" data-view-panel="christmas" hidden aria-labelledby="christmas-title">
         <div class="christmas-scene" data-shape="tree">
-          <canvas class="christmas-canvas" tabindex="0" aria-label="3D 圣诞树。拖动旋转，滚轮或双指缩放，点击相框查看；方向键旋转，加减键缩放。"></canvas>
-          <header class="christmas-heading"><span>A LITTLE CHRISTMAS MAGIC</span><h1 id="christmas-title">把回忆，挂满星光。</h1><p>Merry Christmas, dear you.</p></header>
+          <canvas class="christmas-canvas" tabindex="0" aria-label="3D 圣诞树。拖动旋转，滚轮或双指缩放，轻触释放星光，点击相框查看；方向键旋转，加减键缩放。"></canvas>
+          <header class="christmas-heading"><span>DECEMBER  ·  25</span><h1 id="christmas-title">赠你一树星光</h1><p>Merry Christmas</p></header>
           <div class="christmas-tools"><button type="button" data-christmas-night aria-pressed="true">☀ 冰蓝晴夜</button><button type="button" data-christmas-camera aria-pressed="false">✋ 开启手势</button><label class="christmas-upload">＋ 添加照片<input type="file" accept="image/*" multiple data-christmas-photos></label></div>
-          <div class="christmas-side"><span class="christmas-edition">WINTER COLLECTION · 25 DEC</span><p>握拳，收藏这一刻。<br>张开手，让回忆铺满星空。</p><button type="button" data-christmas-letter>打开圣诞惊喜 ↗</button><small>照片仅在此设备中使用，刷新后清除</small><span data-christmas-photo-count>8 张冬日祝福卡</span><button type="button" data-christmas-clear hidden>清除照片</button></div>
+          <div class="christmas-side"><p>愿你今夜好梦，<br>醒来有一窗初雪。</p><button type="button" data-christmas-letter>打开圣诞惊喜 ↗</button><small>照片仅在此设备中使用，刷新后清除</small><span data-christmas-photo-count>8 张冬日祝福卡</span><button type="button" data-christmas-clear hidden>清除照片</button></div>
           <div class="christmas-camera-preview" hidden><video muted playsinline aria-label="仅在本机识别的手势预览"></video><small>握拳成树 · 张掌散开 · 捏合看照片</small></div>
           <div class="christmas-reveal" aria-hidden="true"><span data-christmas-reveal></span></div>
-          <footer class="christmas-bottom"><p data-christmas-status role="status">正在为你点亮星光…</p><div class="christmas-controls"><div class="christmas-shapes" role="group" aria-label="粒子形态"><button type="button" data-christmas-shape="tree" aria-pressed="true">✧ 聚成圣诞树</button><button type="button" data-christmas-shape="galaxy" aria-pressed="false">◎ 散开回忆</button><button type="button" data-christmas-shape="heart" aria-pressed="false">♡ 比个心</button></div><button type="button" data-christmas-view-photo>查看照片</button><button type="button" data-christmas-reset>重置视角</button><button type="button" data-christmas-pause aria-pressed="false">暂停</button></div><small>拖动旋转 · 滚轮 / 双指缩放 · 点击相框查看</small></footer>
+          <footer class="christmas-bottom"><p data-christmas-status role="status">正在为你点亮星光…</p><div class="christmas-controls"><div class="christmas-shapes" role="group" aria-label="粒子形态"><button type="button" data-christmas-shape="tree" aria-pressed="true">✧ 星尘树</button><button type="button" data-christmas-shape="galaxy" aria-pressed="false">◎ 散开回忆</button><button type="button" data-christmas-shape="heart" aria-pressed="false">♡ 比个心</button></div><button type="button" data-christmas-view-photo>查看照片</button><button type="button" data-christmas-reset>重播聚光</button><button type="button" data-christmas-pause aria-pressed="false">暂停</button></div><small>拖动旋转 · 滚轮 / 双指缩放 · 轻扫拨动星尘</small></footer>
           <dialog class="christmas-photo" aria-label="查看回忆"><button type="button" data-photo-close aria-label="关闭照片">×</button><img alt="冬日回忆"><p data-photo-caption></p><div><button type="button" data-photo-prev>← 上一张</button><button type="button" data-photo-next>下一张 →</button></div></dialog>
           <dialog class="christmas-letter" aria-label="圣诞来信"><form method="dialog"><button class="christmas-close" aria-label="关闭圣诞来信">×</button><span class="christmas-letter-star" aria-hidden="true">✧</span><small>A LETTER, JUST FOR YOU</small><p>想把冬夜里最温柔的光，<br>和圣诞节所有的小美好，都留给你。</p><p>愿你有热乎乎的日常，<br>有不期而遇的惊喜，<br>有被认真惦记的每一天。</p><p>不只圣诞节，<br>以后的每一天，也要开心呀。</p><span class="christmas-letter-sign">Merry Christmas ♡</span><button class="christmas-letter-accept">收下这份温柔 ♥</button></form></dialog>
         </div>
@@ -228,6 +228,6 @@
       <footer class="site-footer"><a href="index.html">返回欢迎首页</a><span>纯静态模块化应用</span></footer>
     </main>
   </div>
-  <script type="module" src="scripts/main.js?v=dodge-1"></script>
+  <script type="module" src="scripts/main.js?v=stardust-1"></script>
 </body>
 </html>

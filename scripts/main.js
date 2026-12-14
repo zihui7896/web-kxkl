@@ -1,4 +1,4 @@
-import { initChristmas } from "./features/christmas.js";
+import { initChristmas } from "./features/christmas.js?v=stardust-1";
 import { initSurprise } from "./features/surprise.js?v=gift-1";
 import { initSketchStudio } from "./features/sketch-studio.js?v=watercolor-2";
 import{initSidebar}from"./components/sidebar.js";import{initPetPlayground}from"./features/pet-playground.js";import{initEffectsGallery}from"./features/effects-gallery.js?v=reference-10";import{CAT_STATES}from"./data/pet-states.js?v=cat-states-1";
