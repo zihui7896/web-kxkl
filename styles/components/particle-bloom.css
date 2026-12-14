@@ -11,3 +11,27 @@
 .reference-bloom-card video{display:block;width:100%;height:min(68vh,580px);min-height:330px;object-fit:contain;background:#252527}
 .reference-bloom-credit{margin:18px 0 0;font-size:11px;color:var(--bloom-muted);line-height:1.6}
 @media(max-width:520px){.reference-bloom-card .particle-bloom-caption{padding:22px 20px 16px}}
+/* Keep the caption clear of the moving petal tips when the gallery narrows. */
+.particle-bloom-card:not(.reference-bloom-card) { container-type: inline-size; }
+@container (max-width: 790px) {
+  .particle-bloom-stage:has(canvas) {
+    display: flex;
+    flex-direction: column-reverse;
+    height: auto;
+  }
+  .particle-bloom-stage canvas {
+    height: clamp(315px, 103cqw, 500px);
+  }
+  .particle-bloom-stage:has(canvas) .particle-bloom-caption {
+    position: static;
+    padding: 20px 22px 0;
+  }
+  .particle-bloom-caption p { max-width: none; }
+}
+@media (max-width: 820px) {
+  .particle-bloom-card { scroll-margin-top: 96px; }
+}
+@media (max-width: 760px) {
+  .effects-directory { top: 68px; }
+  .particle-bloom-card { scroll-margin-top: 153px; }
+}

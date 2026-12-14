@@ -1,6 +1,33 @@
 import * as THREE from '../../vendor/three.module.js';
-import { DURATION, clamp01, smooth, stageFor } from './geometry.js?v=flowers-21';
-import { makeVeilPetals } from './VeilPetals.js?v=flowers-21';
+import { DURATION, clamp01, smooth, stageFor } from './geometry.js?v=veil-22';
+import { makeVeilPetals } from './VeilPetals.js?v=veil-22';
+
+function makeStem(rose) {
+  const stem = new THREE.Group();
+  const path = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, .05, 0),
+    new THREE.Vector3(.24, -.89, -.06),
+    new THREE.Vector3(-.49, -2.02, .23),
+    new THREE.Vector3(-1.57, -3.02, .33)
+  );
+  const skin = new THREE.MeshBasicMaterial({
+    color: rose ? 0xba5365 : 0xf3d4cc, opacity: .18, transparent: true, depthWrite: false
+  });
+  stem.add(new THREE.Mesh(new THREE.TubeGeometry(path, 50, .046, 12, false), skin));
+  const fiber = new THREE.LineBasicMaterial({
+    color: rose ? 0xf88792 : 0xffe2db, transparent: true, opacity: .38
+  });
+  for (let i = 0; i < 7; i++) {
+    const points = path.getPoints(64);
+    points.forEach((p, index) => {
+      const a = i * Math.PI * 2 / 7 + index * .013;
+      p.x += Math.cos(a) * .05;
+      p.z += Math.sin(a) * .05;
+    });
+    stem.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), fiber));
+  }
+  return stem;
+}
 
 export class ParticleBloomEffect {
   constructor(card) {
@@ -18,37 +45,26 @@ export class ParticleBloomEffect {
     this.renderer.setClearColor(0x080b17, 0);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, .1, 60);
-    this.camera.position.set(0, 3.2, 8.5); this.camera.lookAt(0, .1, 0);
-    this.flower = new THREE.Group(); this.flower.rotation.y = -.3; this.flower.rotation.z = -.30; this.scene.add(this.flower);
-    this.uniforms = { progress: { value: 0 }, pixelRatio: { value: this.renderer.getPixelRatio() } };
-    this.petals = makeVeilPetals(this.uniforms.progress, this.kind);
-    this.flower.add(this.petals);
-    const heart = [], heartColors = [];
-    for (let i = 0; i < 850; i++) {
-      const a = i * 2.399963, r = Math.sqrt(i / 850) * .3;
-      heart.push(Math.cos(a) * r, .25 + .19 * Math.sin(i * 1.7) ** 2, Math.sin(a) * r);
-      heartColors.push(.92, .74, .71);
-    }
-    this.heart = this.makePoints(heart, heartColors, .012); this.flower.add(this.heart);
-    const pollen = [], pollenColors = [];
-    for (let i = 0; i < 50; i++) { const a = i * 2.4; const r = .7 + ((i * 37) % 101) / 101 * 3.3; pollen.push(Math.cos(a) * r, (i % 39) / 39 * 5 - 2, Math.sin(a) * r); pollenColors.push(.65, .43, .54); }
-    this.pollen = this.makePoints(pollen, pollenColors, .009); this.scene.add(this.pollen);
+    this.flower = new THREE.Group();
+    this.flower.rotation.x = .14;
+    this.scene.add(this.flower);
+    this.progress = {value: 0};
+    this.petals = makeVeilPetals(this.progress, this.kind);
+    this.flower.add(this.petals, makeStem(this.kind === 'rose'));
     this.bindControls();
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(this.canvas);
     this.intersectionObserver = new IntersectionObserver(entries => { this.inViewport = entries[0].isIntersecting; this.sync(); }, { threshold: .02 }); this.intersectionObserver.observe(this.canvas);
     document.addEventListener('visibilitychange', () => this.sync());
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.failed = true; this.sync(); this.phase.textContent = '3D 场景已中断，请刷新页面恢复'; });
-    this.resize(); this.update();
-  }
-  makePoints(positions, colors, size) {
-    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const material = new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending });
-    return new THREE.Points(geometry, material);
+    this.resize();
   }
   resize() {
     const { width, height } = this.canvas.getBoundingClientRect(); if (!width || !height) return;
     this.renderer.setSize(width, height, false); this.camera.aspect = width / height;
-    this.camera.position.set(0, 4.2, width < 520 ? 7.1 : 6.1); this.camera.lookAt(0, .65, 0); this.camera.updateProjectionMatrix(); this.render();
+    this.camera.position.set(0, 4.35, 6.2);
+    this.camera.lookAt(0, .05, 0);
+    this.fit = Math.min(1, this.camera.aspect * .97);
+    this.update();
   }
   bindControls() {
     this.toggle.addEventListener('click', () => { if (this.elapsed >= DURATION) this.elapsed = 0; this.paused = !this.paused; this.update(); this.sync(); });
@@ -63,17 +79,19 @@ export class ParticleBloomEffect {
     this.canvas.addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.flower.rotation.y += e.key === 'ArrowLeft' ? -.12 : .12; else this.flower.rotation.x = THREE.MathUtils.clamp(this.flower.rotation.x + (e.key === 'ArrowUp' ? -.12 : .12), -.7, .7); this.render(); } });
   }
   update() {
-    const progress = clamp01(this.elapsed / DURATION); this.uniforms.progress.value = progress;
-    this.heart.scale.setScalar(.02 + smooth((progress - .58) / .28) * .98);
-    this.heart.material.opacity = 0;
-    this.pollen.rotation.y = this.elapsed * .015;
-    this.petals.rotation.y = smooth(progress) * .42;
-    this.camera.zoom = 1 + smooth(progress) * .10;
+    const progress = clamp01(this.elapsed / DURATION);
+    this.progress.value = progress;
+    const approach = smooth(progress);
+    this.petals.rotation.y = -.30 - approach * .20;
+    this.flower.rotation.z = .38 - approach * .063;
+    this.flower.position.x = .10 + .36 * smooth((this.camera.aspect - 1.15) / .35);
+    this.flower.position.y = -.05;
+    this.camera.zoom = (this.fit ?? 1) * (1.02 + approach * .09);
     this.camera.updateProjectionMatrix();
     if (!this.lastUiTime || Math.abs(this.elapsed-this.lastUiTime) >= .1 || this.paused || this.elapsed === 0) {
     this.lastUiTime=this.elapsed;
     this.slider.value = String(Math.round(progress * 100)); this.output.textContent = `${this.elapsed.toFixed(1)} / ${DURATION.toFixed(1)} s`;
-    const stage = stageFor(progress), names = ['含苞 · 花瓣紧紧相拥', '初绽 · 外层花瓣向外翻开', '舒展 · 中层花瓣依次松开', '绽放 · 内瓣打开，花心层次显露', '盛放 · 把这一刻留久一点'];
+    const stage = stageFor(progress), names = ['初见 · 外瓣轻展，花心紧抱', '初绽 · 薄纱般的外瓣翻卷', '舒展 · 中层花瓣依次松开', '绽放 · 内瓣打开，花心层次显露', '盛放 · 把这一刻留久一点'];
     this.phase.textContent = names[stage]; this.slider.setAttribute('aria-valuetext', `${Math.round(progress * 100)}%，${names[stage]}`);
     this.card.querySelectorAll('[data-bloom-step]').forEach((button, i) => { button.classList.toggle('active', i === stage); button.setAttribute('aria-pressed', String(i === stage)); });
     this.toggle.textContent = this.paused ? '继续盛开' : '暂停'; this.toggle.setAttribute('aria-pressed', String(this.paused));
