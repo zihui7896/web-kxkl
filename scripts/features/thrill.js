@@ -1,136 +1,239 @@
-const COPY = {
-  coaster: ['在最高点，停留一秒。', '钢轨延伸到天空尽头，然后从脚下消失。'],
-  bridge: ['这一步，脚下突然空了。', '沿着玻璃桥慢慢向前，脚下的玻璃突然开裂、碎落。'],
-  scare: ['这里，看起来很安静。', '阳光穿过树林。沿着小路，慢慢向前。'],
-  bungee: ['倒数结束，脚下就没有地面。', '站在云端边缘，身体向前，绳索会在最低点把你拉回。']
+import { createThrillCamera } from './thrill-camera.js';
+import { createThrillAudio } from './thrill-audio.js';
+
+const scenes = {
+  coaster: ['01　/　VERTICAL LOOP', '从 250 米高空俯冲，冲进 360° 垂直翻环。', 28],
+  bridge: ['02　/　GLASS BREAK', '脚下传来一声脆响。你离谷底还有 260 米。', 19],
+  scare: ['03　/　RED MIST', '雾里那个人，刚才有这么近吗？', 0],
+  bungee: ['04　/　BUNGEE DROP', '倒数三秒，跃下悬崖，绳索骤然拉紧。', 22]
 };
 
 export function initThrill() {
   const root = document.querySelector('#view-thrill');
-  if (!root) return { setVisible() {} };
   const find = name => root.querySelector(`[data-thrill-${name}]`);
   const canvas = find('canvas'), cinema = find('cinema');
-  let engine, loading, visible = false, mode = 'coaster', running = false;
-  let elapsed = 0, frame = 0, last = 0, sound = false, audio;
-  let scareAt = 10, pointer, yaw = 0, pitch = 0;
-  const duration = () => mode === 'scare' ? scareAt + 3 : mode === 'bridge' ? 19 : mode === 'bungee' ? 22 : 28;
-  const status = message => { find('status').textContent = message; };
+  const controls = root.querySelector('.thrill-controls');
+  const startLabel = find('start').querySelector('span');
+  const modes = [...root.querySelectorAll('[data-thrill-mode]')];
+  const levels = [...root.querySelectorAll('[data-thrill-level]')];
+  const status = find('status'), help = status.textContent;
+  let extreme = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let engine, audio, visible = false, mode = 'coaster', running = false, active = false;
+  let elapsed = 0, played = 0, frame, last, ticket = 0, pointer, yaw = 0, pitch = 0, scareAt = 10;
+  let ar = false;
+  const camera = createThrillCamera(find('video'), () => {
+    reset();
+    find('description').textContent = '相机连接已中断，可以重新开启或使用普通体验。';
+  });
+  const duration = () => scenes[mode][2] || scareAt + 3;
 
-  function audioLevel(level, fright = false) {
-    if (!audio) return;
-    audio.gain.gain.setTargetAtTime(sound && running && visible ? level : 0, audio.ctx.currentTime, .08);
-    audio.filter.frequency.setTargetAtTime(fright ? 2200 : 180 + level * 5000, audio.ctx.currentTime, .1);
-  }
-  async function prepareAudio() {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) { status('此浏览器不支持音效，仍可观看画面。'); return; }
-    if (!audio) {
-      const ctx = new Audio(), buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let previous = 0;
-      for (let i = 0; i < data.length; i++) { previous = (previous + (Math.random() * 2 - 1) * .06) / 1.02; data[i] = previous * 3; }
-      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-      source.buffer = buffer; source.loop = true; filter.type = 'lowpass'; gain.gain.value = 0;
-      source.connect(filter).connect(gain).connect(ctx.destination); source.start();
-      audio = { ctx, filter, gain, source };
-    }
-    await audio.ctx.resume();
-  }
   function render() {
-    if (!engine || !visible) return;
-    const state = engine.render(mode, elapsed, { yaw, pitch, scareAt });
-    find('phase').textContent = running ? state.phase : elapsed ? '已暂停' : '准备进入';
-    find('time').textContent = `00:${String(Math.floor(elapsed)).padStart(2, '0')}`;
+    if (!active || !visible) return;
+    const anchor = ar ? camera.sample() : null;
+    const state = engine.render(mode, elapsed, { yaw, pitch, scareAt, extreme, anchor });
+    find('phase').textContent = running ? (ar ? 'AR · ' : '') + state.phase : '已暂停';
     find('progress').value = elapsed / duration();
-    audioLevel(state.volume, state.fright || state.shatter);
+    if (running) audio?.update(mode, elapsed, state);
   }
   function pause() {
-    running = false; cancelAnimationFrame(frame); frame = 0;
-    find('pause').textContent = '继续'; audioLevel(0); render();
+    running = false;
+    cancelAnimationFrame(frame);
+    audio?.silence();
+    find('pause').textContent = '继续';
+    if (active) find('phase').textContent = '已暂停';
+  }
+  function reset(finished = false) {
+    ticket++;
+    pause();
+    active = false;
+    if (ar) camera.close();
+    ar = false;
+    cinema.classList.remove('is-ar');
+    canvas.style.visibility = '';
+    find('placement').hidden = find('center').hidden = true;
+    find('ar').disabled = false;
+    status.textContent = help;
+    played = elapsed = yaw = pitch = 0;
+    pointer = null;
+    canvas.tabIndex = -1;
+    controls.hidden = true;
+    find('intro').hidden = false;
+    find('phase').textContent = finished ? '体验结束' : '第一视角';
+    find('label').textContent = scenes[mode][0];
+    find('title').textContent = modes.find(item => item.dataset.thrillMode === mode).querySelector('strong').textContent;
+    find('description').textContent = scenes[mode][1];
+    find('progress').value = 0;
+    find('start').disabled = false;
+    startLabel.textContent = finished ? '再来一次' : '开始体验';
   }
   function tick(now) {
     if (!running || !visible || document.hidden) return;
-    elapsed += Math.min((now - last) / 1000, .05); last = now;
-    if (elapsed >= duration()) {
-      elapsed = duration(); pause();
-      find('intro').hidden = false; find('title').textContent = '心跳，慢慢回到原位。';
-      find('description').textContent = '这一程结束了。可以再来一次，或切换另一个场景。';
-      find('start').textContent = '再体验一次 ↗'; find('pause').disabled = true;
-      find('phase').textContent = '体验结束'; return;
-    }
-    render(); frame = requestAnimationFrame(tick);
+    const delta = Math.max(0, Math.min((now - last) / 1000, .15));
+    last = now;
+    // Keep the approach deliberate, then accelerate the drop and the loop.
+    const boost = mode === 'coaster' && elapsed >= 7 && elapsed <= 19 ? 1.42 : 1.14;
+    played += delta;
+    elapsed += delta * (extreme ? boost : 1);
+    if (elapsed >= duration()) { reset(true); find('start').focus({preventScroll:true}); return; }
+    find('time').textContent = '00:' + String(Math.floor(played)).padStart(2, '0');
+    render();
+    frame = requestAnimationFrame(tick);
   }
   function resume() {
-    if (!engine || !visible || document.hidden) return;
-    running = true; find('intro').hidden = true; find('pause').disabled = false;
-    find('pause').textContent = '暂停'; last = performance.now();
-    cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
+    if (!active || running || !visible || document.hidden) return;
+    running = true;
+    find('pause').textContent = '暂停';
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
   }
-  function reset() {
-    pause(); elapsed = 0; yaw = 0; pitch = 0; scareAt = 9 + Math.random() * 5;
-    find('intro').hidden = false; find('title').textContent = COPY[mode][0];
-    find('description').textContent = COPY[mode][1]; find('start').textContent = '开始体验 ↗';
-    find('pause').disabled = true; render();
+  function setLevel(value) {
+    extreme = value;
+    levels.forEach(item => item.setAttribute('aria-pressed', String((item.dataset.thrillLevel === 'extreme') === extreme)));
+    if (!running) render();
   }
-  async function ensureEngine() {
-    if (engine) return engine;
-    if (!loading) {
-      find('start').disabled = true;
-      loading = import('../effects/thrill-world.js?v=glass-break-4').then(({ ThrillWorld }) => {
-        engine = new ThrillWorld(canvas); engine.select(mode); render(); return engine;
-      }).catch(error => {
-        status('无法启动 3D 场景，请开启浏览器硬件加速并刷新重试。');
-        find('description').textContent = '3D 场景加载失败，请刷新后重试。';
-        console.error('Thrill scene unavailable', error); return null;
-      }).finally(() => { find('start').disabled = !engine; });
-    }
-    return loading;
-  }
-  root.querySelectorAll('[data-thrill-mode]').forEach(button => button.addEventListener('click', () => {
-    mode = button.dataset.thrillMode;
-    root.querySelectorAll('[data-thrill-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  levels.forEach(button => button.addEventListener('click', () => setLevel(button.dataset.thrillLevel === 'extreme')));
+  setLevel(extreme);
+  modes.forEach(button => button.addEventListener('click', () => {
+    cinema.dataset.mode = mode = button.dataset.thrillMode;
+    modes.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     reset();
+    if (cinema.getBoundingClientRect().top < 0) cinema.scrollIntoView({block:'center'});
   }));
-  find('start').addEventListener('click', async () => {
-    if (sound) prepareAudio().catch(() => status('声音未能启动，可以关闭声音继续观看。'));
-    if (!await ensureEngine() || !visible) return;
-    elapsed = 0; yaw = 0; pitch = 0; scareAt = 9 + Math.random() * 5; resume(); canvas.focus();
+  async function prepare(useCamera) {
+    const request = ++ticket;
+    ar = useCamera;
+    find('start').disabled = find('ar').disabled = true;
+    status.textContent = help;
+    if (ar) {
+      cinema.classList.add('is-ar');
+      find('intro').hidden = true;
+      canvas.style.visibility = 'hidden';
+      find('phase').textContent = '实景 AR';
+      find('placement').hidden = false;
+      find('place').disabled = true;
+      find('guide').textContent = '请允许相机访问，画面仅在本机处理';
+      find('cancel').focus({preventScroll:true});
+      cinema.scrollIntoView({block:'nearest'});
+      try {
+        if (!await camera.open() || request !== ticket) return;
+        find('guide').textContent = '正在载入场景…';
+      } catch (error) {
+        if (request !== ticket) return;
+        reset();
+        find('description').textContent = !window.isSecureContext ? '实景 AR 需要 HTTPS 或 localhost，请切换地址或使用普通体验。'
+          : error.name === 'NotAllowedError' ? '未获得相机权限。可允许相机访问后重试，或直接开始普通体验。'
+          : '相机不可用，请检查设备是否被占用，或直接开始普通体验。';
+        return;
+      }
+    } else startLabel.textContent = '载入场景…';
+    try {
+      const { ThrillWorld } = await import('../effects/thrill-world.js?v=ar-6');
+      if (request !== ticket || !visible) return;
+      if (document.hidden) { reset(); return; }
+      engine ??= new ThrillWorld(canvas);
+      engine.resize();
+      if (ar) {
+        if (engine.mode !== mode) engine.select(mode);
+        find('guide').textContent = mode === 'scare' ? '对准前方，点按画面放置林间入口' : '对准地面或桌面，点按画面放置场景';
+        find('place').disabled = false;
+        find('place').focus({preventScroll:true});
+        status.textContent = '转动手机环顾，或拖动画面转头。点击「重新定位」将场景移回中央。';
+      } else start();
+    } catch (error) { sceneError(error); }
+  }
+  function sceneError(error) {
+    reset();
+    find('description').textContent = '无法启动 3D 场景，请开启浏览器硬件加速后重试。';
+    console.error('Thrill scene unavailable', error);
+  }
+  function start() {
+    try {
+      find('placement').hidden = true;
+      canvas.style.visibility = '';
+      find('center').hidden = !ar;
+      scareAt = 7 + Math.random() * 5;
+      active = true;
+      render();
+      find('time').textContent = '00:00';
+      find('intro').hidden = true;
+      controls.hidden = false;
+      find('pause').disabled = false;
+      canvas.tabIndex = 0;
+      canvas.focus({preventScroll:true});
+      if (!document.fullscreenElement) cinema.scrollIntoView({block:'nearest'});
+      resume();
+    } catch (error) { sceneError(error); }
+  }
+  find('start').addEventListener('click', () => prepare(false));
+  find('ar').addEventListener('click', () => prepare(true));
+  find('cancel').addEventListener('click', () => reset());
+  find('place').addEventListener('click', event => {
+    const box = canvas.getBoundingClientRect();
+    if (event.detail) camera.place((event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height);
+    else camera.place();
+    start();
+  });
+  find('center').addEventListener('click', () => {
+    camera.place();
+    yaw = pitch = 0;
+    if (!running) render();
+    canvas.focus({preventScroll:true});
   });
   find('pause').addEventListener('click', () => running ? pause() : resume());
-  find('reset').addEventListener('click', reset);
-  find('stop').addEventListener('click', () => { reset(); if (document.fullscreenElement === cinema) document.exitFullscreen().catch(() => {}); });
+  find('reset').addEventListener('click', () => reset());
+  find('stop').addEventListener('click', () => {
+    reset();
+    if (document.fullscreenElement === cinema) document.exitFullscreen().catch(() => {});
+  });
   find('sound').addEventListener('click', async () => {
-    sound = !sound; find('sound').textContent = `声音：${sound ? '开' : '关'}`;
-    find('sound').setAttribute('aria-pressed', String(sound));
-    if (sound) { try { await prepareAudio(); } catch { sound = false; find('sound').textContent = '声音：关'; find('sound').setAttribute('aria-pressed', 'false'); status('音效未能启动，请稍后重试。'); } }
-    else audioLevel(0);
+    const button = find('sound');
+    const enabled = button.getAttribute('aria-pressed') !== 'true';
+    try {
+      if (enabled) {
+        audio ??= createThrillAudio();
+        await audio.enable();
+      } else audio.disable();
+      button.setAttribute('aria-pressed', String(enabled));
+      button.title = enabled ? '关闭声音' : '开启声音';
+    } catch { status.textContent = '音效未能启动，可以静音观看。'; }
   });
   find('fullscreen').addEventListener('click', async () => {
     try { if (document.fullscreenElement === cinema) await document.exitFullscreen(); else await cinema.requestFullscreen(); }
-    catch { status('当前浏览器不支持全屏，请使用浏览器的全屏功能。'); }
+    catch { status.textContent = '当前浏览器不支持全屏，请使用浏览器的全屏功能。'; }
   });
-  document.addEventListener('fullscreenchange', () => { find('fullscreen').textContent = document.fullscreenElement === cinema ? '退出全屏 ↙' : '全屏 ↗'; engine?.resize(); render(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('fullscreenchange', () => {
+    const button = find('fullscreen');
+    button.title = document.fullscreenElement === cinema ? '退出全屏' : '全屏';
+    button.setAttribute('aria-label', button.title);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (ar) reset();
+    else if (active) pause();
+  });
+  window.addEventListener('pagehide', () => { if (ar) reset(); });
   window.addEventListener('keydown', event => { if (visible && event.key === 'Escape') reset(); });
   canvas.addEventListener('keydown', event => {
     if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) event.preventDefault();
-    if (event.key === ' ' && elapsed > 0 && elapsed < duration()) running ? pause() : resume();
+    if (event.key === ' ' && active && !event.repeat) running ? pause() : resume();
     if (event.key === 'ArrowLeft') yaw += .08;
     if (event.key === 'ArrowRight') yaw -= .08;
     if (event.key === 'ArrowUp') pitch += .08;
     if (event.key === 'ArrowDown') pitch -= .08;
-    yaw = Math.max(-.65, Math.min(.65, yaw)); pitch = Math.max(-.5, Math.min(.5, pitch)); render();
+    yaw = Math.max(-.65, Math.min(.65, yaw)); pitch = Math.max(-.5, Math.min(.5, pitch)); if (!running) render();
   });
   canvas.addEventListener('pointerdown', event => { pointer = { x: event.clientX, y: event.clientY }; canvas.setPointerCapture(event.pointerId); });
   canvas.addEventListener('pointermove', event => {
     if (!pointer) return;
     yaw = Math.max(-.65, Math.min(.65, yaw - (event.clientX - pointer.x) * .003));
     pitch = Math.max(-.5, Math.min(.5, pitch - (event.clientY - pointer.y) * .003));
-    pointer = { x: event.clientX, y: event.clientY }; render();
+    pointer = { x: event.clientX, y: event.clientY }; if (!running) render();
   });
   canvas.addEventListener('pointerup', () => { pointer = null; });
   canvas.addEventListener('pointercancel', () => { pointer = null; });
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); pause(); status('画面连接已中断，请刷新页面重新进入。'); find('start').disabled = true; find('pause').disabled = true; });
-  new ResizeObserver(() => { engine?.resize(); render(); }).observe(cinema);
-  return { setVisible(value) { visible = value; if (value) ensureEngine().then(() => { engine?.resize(); render(); }); else reset(); } };
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault(); reset(); status.textContent = '画面连接已中断，请刷新页面重新进入。';
+  });
+  new ResizeObserver(() => { if (active) { engine.resize(); if (!running) render(); } }).observe(cinema);
+  return { setVisible(value) { visible = value; if (!value || !active) reset(); } };
 }

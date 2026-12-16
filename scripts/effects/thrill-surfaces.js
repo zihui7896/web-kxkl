@@ -24,8 +24,9 @@ export function makeSurfaces(renderer) {
     tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;textures.push(tex);return tex;
   }
   const rock=texture(256,512,(x,y)=>{
-    const n=fbm(x*18,y*15), seams=Math.pow(noise(x*35,y*3),9), strata=Math.sin(y*360+noise(x*7,y*8)*12)*.08;
-    const value=.5+n*.55+strata-seams*.35;
+    const n=fbm(x*13,y*11), seams=Math.pow(noise(x*35,y*3),9);
+    const strata=(fbm(x*76,y*105)-.5)*.55+hash(x*256,y*512)*.13;
+    const value=.38+n*.66+strata-seams*.35;
     return [133*value,139*value,127*value];
   },true);
   const soil=texture(256,256,(x,y)=>{const n=fbm(x*35,y*35), grain=hash(x*256,y*256)*.18;return [77*(n+.7+grain),89*(n+.7+grain),56*(n+.7+grain)];},true);
@@ -40,8 +41,23 @@ export function makeSurfaces(renderer) {
     return base.map((c,i)=>T.MathUtils.lerp(c,[232,235,231][i],cloud)+glow*80);
   });
   sky.mapping=T.EquirectangularReflectionMapping;
+  const sunset=texture(1024,512,(x,y)=>{
+    const h=Math.max(0, (y-.5)*Math.PI);
+    const dx=Math.min(Math.abs(x-.285),1-Math.abs(x-.285))*Math.PI*2;
+    const r=Math.hypot(dx,h-.155);
+    const flare=Math.exp(-r*5);
+    const clouds=fbm(x*22,y*56)*.9+fbm(x*56,y*120)*.25;
+    const shadow=T.MathUtils.smoothstep(clouds,.43,.7)*T.MathUtils.smoothstep(h,0,.27);
+    const horizon=[255,121,54], zenith=[19,21,55];
+    return horizon.map((c,i)=>{
+      const gradient=T.MathUtils.lerp(c,zenith[i],1-Math.exp(-h*3));
+      const value=gradient*(1-shadow*.69)+flare*[258,186,78][i]+(r<.038?255:0);
+      return Math.min(255,value);
+    });
+  });
+  sunset.mapping=T.EquirectangularReflectionMapping;
   const generator=new T.PMREMGenerator(renderer), environment=generator.fromEquirectangular(sky);generator.dispose();
-  return {rock,soil,bark,sky,environment,textures};
+  return {rock,soil,bark,sky,sunset,environment,textures};
 }
 
 // Fixed-step spring integration is precomputed, so pause/replay and seeking produce identical motion.
@@ -50,7 +66,7 @@ export function bungeeMotion() {
   for(let t=0;t<=22;t+=step){
     samples.push({distance,velocity});
     const extension=Math.max(0,distance-62);
-    const tension=extension>0?1.05*extension+Math.max(-8,velocity*.36):0;
+    const tension=extension>0?0.64*extension+Math.max(-8,velocity*.23):0;
     velocity+=(9.81-tension)*step;distance+=velocity*step;
   }
   return t=>{

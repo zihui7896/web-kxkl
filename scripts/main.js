@@ -35,7 +35,7 @@ let thrill, thrillLoading, currentView;
 function showThrill(visible) {
   if(thrill){thrill.setVisible(visible);return;}
   if(!visible || thrillLoading)return;
-  thrillLoading=import('./features/thrill.js?v=glass-break-4').then(({initThrill})=>{
+  thrillLoading=import('./features/thrill.js?v=ar-6').then(({initThrill})=>{
     thrill=initThrill();
     thrill.setVisible(currentView==='thrill');
   }).catch(error=>{
